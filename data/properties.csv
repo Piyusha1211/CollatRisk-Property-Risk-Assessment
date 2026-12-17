@@ -1,0 +1,11 @@
+property_id,city,declared_value_lakh,market_value_lakh,ownership_match,encumbrance_flag,documents_complete,data_consistent,last_review_days
+P001,Pune,50,52,True,False,True,True,10
+P002,Mumbai,80,100,True,False,True,True,20
+P003,Nashik,45,50,False,True,False,False,180
+P004,Pune,65,66,True,False,True,True,15
+P005,Mumbai,90,95,True,True,True,True,90
+P006,Thane,40,60,True,False,False,True,120
+P007,Nagpur,55,54,True,False,True,True,30
+P008,Pune,75,80,False,False,False,False,200
+P009,Nashik,35,36,True,False,True,True,25
+P010,Mumbai,120,125,True,True,False,False,240
