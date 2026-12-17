@@ -1,74 +1,74 @@
 # 🏦 CollatRisk
+
 ### Property Collateral Risk Intelligence & Monitoring System
 
-<p align="center">
+CollatRisk is a Python-based fintech prototype that helps financial institutions assess, monitor and analyze property collateral risk.
 
-**A Fintech Analytics & Risk Assessment Prototype**
-
-[🚀 Live Demo](https://collatrisk-property-risk-assessment-s5k6r2fw94sfixecmmz9tz.streamlit.app/)
-
-</p>
+**[🚀 Launch the Live Dashboard](https://collatrisk-property-risk-assessment-s5k6r2fw94sfixecmmz9tz.streamlit.app/)**
 
 ---
 
-## 📌 Project Overview
+## Table of Contents
 
-CollatRisk is a Python-based fintech prototype designed to help financial institutions assess, monitor and analyze property collateral risk.
+- [Overview](#-overview)
+- [Application Screenshots](#-application-screenshots)
+- [Key Features](#-key-features)
+- [Business Problem and Solution](#-business-problem-and-solution)
+- [Technology Stack](#-technology-stack)
+- [Risk Assessment Methodology](#-risk-assessment-methodology)
+- [Project Structure](#-project-structure)
+- [Installation and Setup](#-installation-and-setup)
+- [Project Documentation](#-project-documentation)
+- [Future Enhancements](#-future-enhancements)
+- [Disclaimer](#-disclaimer)
+- [Author](#-author)
+
+---
+
+## 📌 Overview
 
 The application evaluates property records using rule-based risk scoring, identifies potential risk indicators, classifies properties into risk categories and provides an interactive analytics dashboard.
 
-## 🚀 Live Demo
-
-**Explore the application:** [Launch CollatRisk Dashboard](YOUR_STREAMLIT_CLOUD_URL)
-
-*Note: Replace this placeholder with your actual deployed Streamlit application URL.*
-
 ## 📸 Application Screenshots
 
-### 1. Portfolio Dashboard
+### Portfolio Dashboard
 
-![CollatRisk Dashboard](screenshots/dashboard.png)
+![CollatRisk Portfolio Dashboard](screenshots/dashboard.png)
 
-### 2. Risk Analytics & Visualization
+### Risk Analytics and Visualization
 
-![Risk Analytics](screenshots/analytics.png)
+![CollatRisk Risk Analytics](screenshots/analytics.png)
 
-### 3. Individual Property Investigation
+### Individual Property Investigation
 
-![Property Investigation](screenshots/property-investigation.png)
-
----
-
-## 💡 Business Problem
-
-Property-backed lending requires financial institutions to evaluate property ownership information, encumbrance indicators, property valuation and document completeness.
-
-Manual assessment can be time-consuming and makes portfolio-level risk monitoring difficult.
-
-## 🎯 Solution
-
-CollatRisk provides a centralized decision-support dashboard that:
-
-- Processes property records.
-- Calculates collateral risk scores.
-- Identifies potential risk indicators.
-- Classifies properties into risk categories.
-- Monitors portfolio-level risk.
-- Generates actionable recommendations.
-- Exports assessment reports.
+![CollatRisk Property Investigation](screenshots/property-investigation.png)
 
 ## ✨ Key Features
 
-- 📂 Property CSV upload and processing
-- 🧹 Data validation and cleaning
-- 🗄️ SQLite database integration
-- 📊 Rule-based collateral risk scoring
-- 🚦 Low, Medium and High risk classification
-- 📈 Interactive portfolio dashboard
-- 🌆 City-wise risk analytics
-- 🔍 Individual property investigation
-- 🚨 High-risk property alerts
-- 📥 Downloadable CSV assessment reports
+- Property CSV upload and processing
+- Data validation and cleaning
+- SQLite database integration
+- Rule-based collateral risk scoring
+- Low, Medium and High risk classification
+- Interactive portfolio dashboard
+- City-wise risk analytics
+- Individual property investigation
+- High-risk property alerts
+- Downloadable CSV assessment reports
+
+## 💡 Business Problem and Solution
+
+Property-backed lending requires financial institutions to evaluate ownership information, encumbrance indicators, property valuation and document completeness. Manual assessment is time-consuming and makes portfolio-level risk monitoring difficult.
+
+CollatRisk provides a centralized decision-support dashboard that:
+
+- Processes property records
+- Calculates collateral risk scores
+- Identifies potential risk indicators
+- Classifies properties by risk category
+- Monitors portfolio-level risk
+- Generates actionable recommendations
+- Exports assessment reports
 
 ## 🛠️ Technology Stack
 
@@ -81,7 +81,7 @@ CollatRisk provides a centralized decision-support dashboard that:
 | SQL | Data querying |
 | Streamlit | Interactive web application |
 | Plotly | Data visualization |
-| Git & GitHub | Version control |
+| Git and GitHub | Version control |
 
 ## 📊 Risk Assessment Methodology
 
@@ -105,60 +105,58 @@ The prototype uses illustrative rule-based scoring:
 
 ```text
 CollatRisk/
-│
 ├── app.py
 ├── README.md
 ├── requirements.txt
 ├── .gitignore
-│
 ├── src/
 │   ├── risk_scoring.py
 │   └── database.py
-│
 ├── data/
 │   └── properties.csv
-│
+├── docs/
+│   ├── business_requirements.md
+│   ├── user_stories.md
+│   ├── test_cases.md
+│   └── product_roadmap.md
 └── screenshots/
     ├── dashboard.png
     ├── analytics.png
     └── property-investigation.png
 ```
 
-## ⚙️ Installation & Setup
+## ⚙️ Installation and Setup
 
-**1. Clone the repository**
-
-```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
-```
-
-**2. Navigate to the project directory**
+### 1. Clone the repository
 
 ```bash
-cd CollatRisk
+git clone https://github.com/Piyusha1211/CollatRisk-Property-Risk-Assessment.git
+cd CollatRisk-Property-Risk-Assessment
 ```
 
-**3. Create a virtual environment**
-
-```bash
-python -m venv .venv
-```
-
-**4. Activate the environment**
+### 2. Create and activate a virtual environment
 
 Windows:
 
 ```powershell
-.venv\Scripts\activate
+python -m venv .venv
+.venv\Scripts\Activate.ps1
 ```
 
-**5. Install dependencies**
+macOS or Linux:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+### 3. Install dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-**6. Run the application**
+### 4. Run the application
 
 ```bash
 streamlit run app.py
@@ -166,15 +164,12 @@ streamlit run app.py
 
 Open the local URL displayed in your terminal.
 
-## 📋 Business Analyst Documentation
+## 📋 Project Documentation
 
-This project also demonstrates business analysis and product thinking through:
-
-- Business Requirements Document (BRD)
-- User Stories
-- Functional Requirements
-- Test Cases
-- Product Roadmap
+- [Business Requirements Document](docs/business_requirements.md)
+- [User Stories](docs/user_stories.md)
+- [Test Cases](docs/test_cases.md)
+- [Product Roadmap](docs/product_roadmap.md)
 
 ## 🔮 Future Enhancements
 
@@ -193,6 +188,6 @@ CollatRisk uses synthetic property records and illustrative rule-based scoring. 
 
 **Piyusha Satam**
 
-M.Sc. Data Science & Big Data Analytics
+M.Sc. Data Science and Big Data Analytics
 
 Interested in Data Analytics, Fintech, Business Intelligence and Data-Driven Decision Systems.
