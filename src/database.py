@@ -20,6 +20,10 @@ PROPERTY_COLUMNS = [
     "documents_complete",
     "data_consistent",
     "last_review_days",
+    "valuation_difference_lakh",
+    "valuation_difference_pct",
+    "valuation_position",
+    "valuation_threshold_triggered",
     "risk_score",
     "risk_level",
     "risk_reasons",
@@ -50,6 +54,10 @@ def initialize_database():
                     documents_complete INTEGER NOT NULL,
                     data_consistent INTEGER NOT NULL,
                     last_review_days INTEGER NOT NULL,
+                    valuation_difference_lakh REAL,
+                    valuation_difference_pct REAL,
+                    valuation_position TEXT,
+                    valuation_threshold_triggered INTEGER,
                     risk_score INTEGER NOT NULL,
                     risk_level TEXT NOT NULL,
                     risk_reasons TEXT,
@@ -83,6 +91,10 @@ def initialize_database():
             migrations = {
                 "last_assessed_at": "TEXT",
                 "record_hash": "TEXT",
+                "valuation_difference_lakh": "REAL",
+                "valuation_difference_pct": "REAL",
+                "valuation_position": "TEXT",
+                "valuation_threshold_triggered": "INTEGER",
             }
 
             for column, definition in migrations.items():
@@ -155,6 +167,10 @@ def save_properties(df):
                         documents_complete,
                         data_consistent,
                         last_review_days,
+                        valuation_difference_lakh,
+                        valuation_difference_pct,
+                        valuation_position,
+                        valuation_threshold_triggered,
                         risk_score,
                         risk_level,
                         risk_reasons,
@@ -172,6 +188,10 @@ def save_properties(df):
                         :documents_complete,
                         :data_consistent,
                         :last_review_days,
+                        :valuation_difference_lakh,
+                        :valuation_difference_pct,
+                        :valuation_position,
+                        :valuation_threshold_triggered,
                         :risk_score,
                         :risk_level,
                         :risk_reasons,
@@ -189,6 +209,10 @@ def save_properties(df):
                         documents_complete = excluded.documents_complete,
                         data_consistent = excluded.data_consistent,
                         last_review_days = excluded.last_review_days,
+                        valuation_difference_lakh = excluded.valuation_difference_lakh,
+                        valuation_difference_pct = excluded.valuation_difference_pct,
+                        valuation_position = excluded.valuation_position,
+                        valuation_threshold_triggered = excluded.valuation_threshold_triggered,
                         risk_score = excluded.risk_score,
                         risk_level = excluded.risk_level,
                         risk_reasons = excluded.risk_reasons,
@@ -245,8 +269,9 @@ def get_high_risk_properties():
 
     with closing(get_connection()) as connection:
         return pd.read_sql_query("""
-            SELECT property_id, city, risk_score,
-                   risk_level, risk_reasons
+            SELECT property_id, city, risk_score, risk_level, risk_reasons,
+                   valuation_difference_lakh, valuation_difference_pct,
+                   valuation_position, valuation_threshold_triggered
             FROM properties
             WHERE risk_level = 'High'
             ORDER BY risk_score DESC

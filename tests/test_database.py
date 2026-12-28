@@ -1,3 +1,4 @@
+import json
 import sqlite3
 
 import pandas as pd
@@ -25,6 +26,10 @@ def sample_data():
         "documents_complete": True,
         "data_consistent": True,
         "last_review_days": 30,
+        "valuation_difference_lakh": 20.0,
+        "valuation_difference_pct": 16.6666666667,
+        "valuation_position": "Below market",
+        "valuation_threshold_triggered": True,
         "risk_score": 20,
         "risk_level": "Low",
         "risk_reasons": "No significant issues",
@@ -40,7 +45,29 @@ def test_insert_new_property(test_db):
 
     assert len(properties) == 1
     assert properties.iloc[0]["property_id"] == "PROP001"
+    assert properties.iloc[0]["valuation_difference_lakh"] == pytest.approx(20.0)
+    assert properties.iloc[0]["valuation_difference_pct"] == pytest.approx(
+        16.6666666667
+    )
+    assert properties.iloc[0]["valuation_position"] == "Below market"
+    assert int(properties.iloc[0]["valuation_threshold_triggered"]) == 1
     assert len(history) == 1
+    snapshot = json.loads(history.iloc[0]["snapshot_json"])
+    assert snapshot["valuation_difference_lakh"] == pytest.approx(20.0)
+    assert snapshot["valuation_difference_pct"] == pytest.approx(16.6666666667)
+    assert snapshot["valuation_position"] == "Below market"
+    assert snapshot["valuation_threshold_triggered"] is True
+
+
+def test_valuation_indicator_change_updates_record_hash():
+    original = sample_data().iloc[0].to_dict()
+    changed = original.copy()
+    changed["valuation_position"] = "At market"
+
+    original_hash, _ = database.create_record_hash(original)
+    changed_hash, _ = database.create_record_hash(changed)
+
+    assert original_hash != changed_hash
 
 
 def test_unchanged_save_does_not_create_history_or_change_timestamp(test_db):
@@ -66,6 +93,10 @@ def test_changed_property_creates_new_history_entry(test_db):
 
     updated_data = data.copy()
     updated_data.loc[0, "market_value_lakh"] = 150.0
+    updated_data.loc[0, "valuation_difference_lakh"] = 50.0
+    updated_data.loc[0, "valuation_difference_pct"] = 33.3333333333
+    updated_data.loc[0, "valuation_position"] = "Below market"
+    updated_data.loc[0, "valuation_threshold_triggered"] = True
     updated_data.loc[0, "risk_score"] = 40
     updated_data.loc[0, "risk_level"] = "Medium"
 
@@ -132,6 +163,10 @@ def test_legacy_database_migration_adds_columns_and_unique_index(test_db):
 
     assert "last_assessed_at" in columns
     assert "record_hash" in columns
+    assert "valuation_difference_lakh" in columns
+    assert "valuation_difference_pct" in columns
+    assert "valuation_position" in columns
+    assert "valuation_threshold_triggered" in columns
 
     unique_index_names = {
         row[1] for row in indexes if row[2] == 1

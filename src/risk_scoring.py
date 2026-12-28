@@ -17,6 +17,8 @@ REQUIRED_COLUMNS = [
     "last_review_days",
 ]
 
+VALUATION_THRESHOLD_PCT = 15
+
 
 def convert_boolean(value):
     """Convert recognized Boolean values; reject missing or ambiguous values."""
@@ -56,11 +58,15 @@ def clean_data(df):
 
     for column in ("property_id", "city"):
         if df[column].isna().any():
-            raise ValueError(f"{column.replace('_', ' ').title()} cannot be missing.")
+            raise ValueError(
+                f"{column.replace('_', ' ').title()} cannot be missing."
+            )
 
         df[column] = df[column].map(str).str.strip()
         if (df[column] == "").any():
-            raise ValueError(f"{column.replace('_', ' ').title()} cannot be blank.")
+            raise ValueError(
+                f"{column.replace('_', ' ').title()} cannot be blank."
+            )
 
     if df["property_id"].duplicated().any():
         raise ValueError("Duplicate property IDs found.")
@@ -120,6 +126,39 @@ def clean_data(df):
     return df
 
 
+def calculate_valuation_indicators(row):
+    """Compare declared value with the supplied market value."""
+    declared_value = float(row["declared_value_lakh"])
+    market_value = float(row["market_value_lakh"])
+
+    if not math.isfinite(declared_value) or declared_value < 0:
+        raise ValueError("Declared value must be finite and non-negative.")
+
+    if not math.isfinite(market_value) or market_value <= 0:
+        raise ValueError(
+            "Market value must be finite and greater than zero."
+        )
+
+    difference = declared_value - market_value
+    difference_pct = abs(difference) / market_value * 100
+
+    if difference > 0:
+        position = "Above market"
+    elif difference < 0:
+        position = "Below market"
+    else:
+        position = "At market"
+
+    return {
+        "valuation_difference_lakh": abs(difference),
+        "valuation_difference_pct": difference_pct,
+        "valuation_position": position,
+        "valuation_threshold_triggered": (
+            difference_pct > VALUATION_THRESHOLD_PCT
+        ),
+    }
+
+
 def calculate_risk(row):
     """Calculate an illustrative rule-based collateral risk score."""
     score = 0
@@ -133,23 +172,14 @@ def calculate_risk(row):
         score += 25
         reasons.append("Recorded encumbrance flag")
 
-    try:
-        declared_value = float(row["declared_value_lakh"])
-        market_value = float(row["market_value_lakh"])
-    except (TypeError, ValueError) as exc:
-        raise ValueError("Valuation values must be numeric.") from exc
+    if "valuation_threshold_triggered" in row:
+        threshold_triggered = row["valuation_threshold_triggered"]
+    else:
+        threshold_triggered = calculate_valuation_indicators(
+            row
+        )["valuation_threshold_triggered"]
 
-    if not math.isfinite(declared_value) or declared_value < 0:
-        raise ValueError("Declared value must be finite and non-negative.")
-
-    if not math.isfinite(market_value) or market_value <= 0:
-        raise ValueError("Market value must be finite and greater than zero.")
-
-    valuation_difference = (
-        abs(declared_value - market_value) / market_value
-    ) * 100
-
-    if valuation_difference > 15:
+    if threshold_triggered:
         score += 20
         reasons.append("Significant valuation difference")
 
@@ -174,6 +204,13 @@ def classify_risk(score):
 
 def assess_properties(df):
     df = clean_data(df)
+
+    valuation_results = df.apply(
+        calculate_valuation_indicators,
+        axis=1,
+        result_type="expand",
+    )
+    df = pd.concat([df, valuation_results], axis=1)
 
     results = df.apply(calculate_risk, axis=1)
 

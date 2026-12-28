@@ -362,7 +362,12 @@ except Exception as error:
     st.stop()
 
 required_display = [
-    "property_id", "city", "declared_value_lakh", "market_value_lakh",
+    "property_id", "city",
+    "declared_value_lakh", "market_value_lakh",
+    "valuation_difference_lakh",
+    "valuation_difference_pct",
+    "valuation_position",
+    "valuation_threshold_triggered",
     "risk_score", "risk_level", "recommendation"
 ]
 missing = [c for c in required_display if c not in assessed_data.columns]
@@ -552,8 +557,17 @@ tab_records, tab_investigate, tab_alerts = st.tabs(
 )
 
 display_columns = [
-    "property_id", "city", "declared_value_lakh", "market_value_lakh",
-    "risk_score", "risk_level", "recommendation"
+    "property_id",
+    "city",
+    "declared_value_lakh",
+    "market_value_lakh",
+    "valuation_difference_lakh",
+    "valuation_difference_pct",
+    "valuation_position",
+    "valuation_threshold_triggered",
+    "risk_score",
+    "risk_level",
+    "recommendation",
 ]
 with tab_records:
     st.markdown("#### Assessment register")
@@ -572,6 +586,18 @@ with tab_records:
             column_config={
                 "declared_value_lakh": st.column_config.NumberColumn("Declared value (₹ lakh)", format="₹%.2f"),
                 "market_value_lakh": st.column_config.NumberColumn("Market value (₹ lakh)", format="₹%.2f"),
+                "valuation_difference_lakh": st.column_config.NumberColumn(
+                    "Difference (₹ lakh)", format="₹%.2f"
+                ),
+                "valuation_difference_pct": st.column_config.NumberColumn(
+                    "Difference (%)", format="%.2f%%"
+                ),
+                "valuation_position": st.column_config.TextColumn(
+                    "Valuation position"
+                ),
+                "valuation_threshold_triggered": st.column_config.CheckboxColumn(
+                    "Above 15% threshold"
+                ),
                 "risk_score": st.column_config.ProgressColumn("Risk score", min_value=0, max_value=100, format="%d/100"),
                 "risk_level": st.column_config.TextColumn("Risk category"),
             },
@@ -600,6 +626,34 @@ with tab_investigate:
         a.metric("Risk score", f"{score}/100")
         b.metric("Declared value", f"₹{float(row['declared_value_lakh']):,.2f} lakh")
         c.metric("Market value", f"₹{float(row['market_value_lakh']):,.2f} lakh")
+        st.markdown("##### Valuation analysis")
+
+        v1, v2, v3 = st.columns(3, gap="large")
+
+        v1.metric(
+            "Absolute difference",
+            f"₹{float(row['valuation_difference_lakh']):,.2f} lakh"
+        )
+
+        v2.metric(
+            "Valuation difference",
+            f"{float(row['valuation_difference_pct']):.2f}%"
+        )
+
+        v3.metric(
+            "Valuation position",
+            str(row["valuation_position"])
+        )
+
+        if bool(row["valuation_threshold_triggered"]):
+            st.warning(
+                "Valuation difference exceeds the configured 15% risk threshold."
+            )
+        else:
+            st.success(
+                "Valuation difference is within the configured 15% threshold."
+            )
+
         st.markdown("##### Risk indicators")
         reasons = row.get("risk_reasons", "No risk reasons supplied.")
         if isinstance(reasons, (list, tuple, set)):
@@ -620,12 +674,40 @@ with tab_alerts:
     if not high_risk_data.empty:
         st.error(f"{len(high_risk_data)} high-risk propert{'y' if len(high_risk_data) == 1 else 'ies'} require further review.")
         alert_columns = [
-            c for c in ["property_id", "city", "risk_score", "risk_reasons", "recommendation"]
-            if c in high_risk_data.columns
+            "property_id",
+            "city",
+            "risk_score",
+            "valuation_difference_pct",
+            "valuation_position",
+            "valuation_threshold_triggered",
+            "recommendation",
         ]
+
         st.dataframe(
-            high_risk_data.sort_values("risk_score", ascending=False)[alert_columns],
-            use_container_width=True, hide_index=True,
+            high_risk_data.sort_values(
+                "risk_score", ascending=False
+            )[alert_columns],
+            column_config={
+                "property_id": st.column_config.TextColumn("Property ID"),
+                "city": st.column_config.TextColumn("City"),
+                "risk_score": st.column_config.NumberColumn(
+                    "Risk score", format="%d/100"
+                ),
+                "valuation_difference_pct": st.column_config.NumberColumn(
+                    "Valuation difference", format="%.2f%%"
+                ),
+                "valuation_position": st.column_config.TextColumn(
+                    "Valuation position"
+                ),
+                "valuation_threshold_triggered": st.column_config.CheckboxColumn(
+                    "Above 15% threshold"
+                ),
+                "recommendation": st.column_config.TextColumn(
+                    "Recommended action"
+                ),
+            },
+            use_container_width=True,
+            hide_index=True,
         )
     else:
         st.success("No high-risk properties in this filtered view.")
