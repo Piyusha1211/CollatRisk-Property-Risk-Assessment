@@ -6,6 +6,15 @@ from html import escape
 
 from src.risk_scoring import assess_properties
 from src.database import save_properties, get_properties
+from src.dcf_valuation import calculate_dcf
+from src.comparable_valuation import (
+    ComparableCompany,
+    calculate_comparable_valuation,
+)
+from src.financial_ratios import (
+    FinancialStatement,
+    compare_financial_ratios,
+)
 
 
 # ---------------------------------------------------------------------
@@ -319,6 +328,624 @@ st.markdown(
 )
 
 # ---------------------------------------------------------------------
+# 3. WORKSPACE NAVIGATION
+# ---------------------------------------------------------------------
+with st.sidebar:
+    st.divider()
+    st.subheader("Workspace")
+    selected_module = st.radio(
+        "Select module",
+        [
+            "Property Risk Intelligence",
+            "Business Valuation (DCF)",
+            "Comparable Company Analysis",
+            "Financial Ratio Analysis",
+        ],
+        index=0,
+        key="workspace_navigation",
+    )
+
+if selected_module == "Comparable Company Analysis":
+    st.title("Comparable Company Analysis")
+    st.caption("Relative valuation | Trading multiples methodology")
+
+    st.info(
+        "Enter financial data for the subject company and at least two "
+        "comparable companies. Use the same currency and unit throughout."
+    )
+
+    with st.form("comparable_valuation_form"):
+        st.subheader("Subject company financials")
+
+        c1, c2 = st.columns(2)
+
+        with c1:
+            subject_revenue = st.number_input(
+                "Annual revenue",
+                min_value=0.01,
+                value=300.0,
+                step=50.0,
+            )
+            subject_ebitda = st.number_input(
+                "EBITDA",
+                min_value=0.01,
+                value=60.0,
+                step=10.0,
+            )
+
+        with c2:
+            subject_net_income = st.number_input(
+                "Net income",
+                min_value=0.01,
+                value=30.0,
+                step=5.0,
+            )
+            subject_net_debt = st.number_input(
+                "Net debt (negative for net cash)",
+                value=100.0,
+                step=10.0,
+            )
+
+        st.subheader("Comparable company financials")
+        peer_inputs = []
+
+        for index in range(1, 4):
+            with st.expander(
+                f"Comparable company {index}",
+                expanded=(index <= 2),
+            ):
+                name = st.text_input(
+                    "Company name",
+                    value=f"Company {chr(64 + index)}",
+                    key=f"peer_name_{index}",
+                )
+
+                c1, c2, c3 = st.columns(3)
+
+                with c1:
+                    peer_ev = st.number_input(
+                        "Enterprise value",
+                        min_value=0.01,
+                        value=float(500 * index),
+                        step=50.0,
+                        key=f"peer_ev_{index}",
+                    )
+                    peer_equity = st.number_input(
+                        "Equity value",
+                        min_value=0.01,
+                        value=float(400 * index),
+                        step=50.0,
+                        key=f"peer_equity_{index}",
+                    )
+
+                with c2:
+                    peer_revenue = st.number_input(
+                        "Revenue",
+                        min_value=0.01,
+                        value=float(250 * index),
+                        step=50.0,
+                        key=f"peer_revenue_{index}",
+                    )
+                    peer_ebitda = st.number_input(
+                        "EBITDA",
+                        value=float(50 * index),
+                        step=10.0,
+                        key=f"peer_ebitda_{index}",
+                    )
+
+                with c3:
+                    peer_net_income = st.number_input(
+                        "Net income",
+                        value=float(25 * index),
+                        step=5.0,
+                        key=f"peer_income_{index}",
+                    )
+
+                peer_inputs.append(
+                    {
+                        "name": name,
+                        "enterprise_value": peer_ev,
+                        "equity_value": peer_equity,
+                        "revenue": peer_revenue,
+                        "ebitda": peer_ebitda,
+                        "net_income": peer_net_income,
+                    }
+                )
+
+        submitted = st.form_submit_button(
+            "Calculate comparable valuation",
+            type="primary",
+            width="stretch",
+        )
+
+    if submitted:
+        try:
+            if sum(
+                bool(peer["name"].strip()) for peer in peer_inputs
+            ) < 2:
+                raise ValueError(
+                    "Enter at least two comparable company names."
+                )
+
+            peers = [
+                ComparableCompany(**peer)
+                for peer in peer_inputs
+                if peer["name"].strip()
+            ]
+
+            result = calculate_comparable_valuation(
+                peers=peers,
+                subject_revenue=subject_revenue,
+                subject_ebitda=subject_ebitda,
+                subject_net_income=subject_net_income,
+                subject_net_debt=subject_net_debt,
+            )
+
+            st.success("Comparable valuation calculated successfully.")
+
+            st.subheader("Peer trading multiples")
+
+            peer_table = pd.DataFrame(
+                [vars(peer) for peer in result.peer_multiples]
+            ).rename(
+                columns={
+                    "name": "Company",
+                    "ev_revenue": "EV / Revenue",
+                    "ev_ebitda": "EV / EBITDA",
+                    "price_earnings": "P / E",
+                }
+            )
+
+            st.dataframe(
+                peer_table,
+                width="stretch",
+                hide_index=True,
+            )
+
+            st.subheader("Median peer multiples")
+
+            c1, c2, c3 = st.columns(3)
+
+            c1.metric(
+                "EV / Revenue",
+                f"{result.median_ev_revenue:.2f}x",
+            )
+
+            c2.metric(
+                "EV / EBITDA",
+                (
+                    f"{result.median_ev_ebitda:.2f}x"
+                    if result.median_ev_ebitda is not None
+                    else "N/A"
+                ),
+            )
+
+            c3.metric(
+                "P / E",
+                (
+                    f"{result.median_price_earnings:.2f}x"
+                    if result.median_price_earnings is not None
+                    else "N/A"
+                ),
+            )
+
+            st.subheader("Implied valuation")
+
+            valuation_rows = [
+                {
+                    "Method": "EV / Revenue",
+                    "Implied Enterprise Value": result.implied_ev_revenue,
+                    "Implied Equity Value": result.implied_equity_ev_revenue,
+                },
+                {
+                    "Method": "EV / EBITDA",
+                    "Implied Enterprise Value": result.implied_ev_ebitda,
+                    "Implied Equity Value": result.implied_equity_ev_ebitda,
+                },
+                {
+                    "Method": "P / E",
+                    "Implied Enterprise Value": None,
+                    "Implied Equity Value": result.implied_equity_price_earnings,
+                },
+            ]
+
+            st.dataframe(
+                pd.DataFrame(valuation_rows),
+                width="stretch",
+                hide_index=True,
+            )
+
+            st.caption(
+                "P / E directly estimates equity value. EV-based methods "
+                "estimate enterprise value before deducting subject "
+                "company net debt."
+            )
+
+        except ValueError as error:
+            st.error(f"Unable to calculate comparable valuation: {error}")
+
+    st.stop()
+
+if selected_module == "Financial Ratio Analysis":
+    st.title("Financial Ratio Analysis")
+    st.caption("Financial performance | Three-period comparative analysis")
+
+    st.info(
+        "Enter three consecutive financial statements in chronological "
+        "order. Use the same currency and units for all periods."
+    )
+    st.warning(
+        "Default values are illustrative placeholders, not actual company "
+        "financial data. Replace them before interpreting results."
+    )
+
+    statement_fields = [
+        ("revenue", "Revenue", 1000.0),
+        ("cost_of_goods_sold", "Cost of Goods Sold", 600.0),
+        ("ebitda", "EBITDA", 200.0),
+        ("ebit", "EBIT", 150.0),
+        ("net_income", "Net Income", 100.0),
+        ("total_assets", "Total Assets", 1000.0),
+        ("total_equity", "Total Equity", 500.0),
+        ("current_assets", "Current Assets", 400.0),
+        ("inventory", "Inventory", 100.0),
+        ("current_liabilities", "Current Liabilities", 200.0),
+        ("total_debt", "Total Debt", 300.0),
+        ("interest_expense", "Interest Expense", 30.0),
+        ("accounts_receivable", "Accounts Receivable", 150.0),
+    ]
+
+    def financial_statement_inputs(label, key, defaults=None):
+        defaults = defaults or {}
+        st.subheader(label)
+
+        period = st.text_input(
+            "Period name",
+            value=key,
+            key=f"{key}_period",
+        )
+
+        values = {}
+        columns = st.columns(2)
+
+        for index, (field, field_label, default) in enumerate(statement_fields):
+            with columns[index % 2]:
+                values[field] = st.number_input(
+                    field_label,
+                    value=float(defaults.get(field, default)),
+                    step=10.0,
+                    key=f"{key}_{field}",
+                )
+
+        return FinancialStatement(period=period, **values)
+
+    with st.form("financial_ratio_analysis_form"):
+        with st.expander("Opening period statement", expanded=False):
+            opening_statement = financial_statement_inputs(
+                "Opening Period",
+                "opening",
+            )
+
+        with st.expander("Prior period statement", expanded=True):
+            prior_statement = financial_statement_inputs(
+                "Prior Period",
+                "prior",
+            )
+
+        with st.expander("Current period statement", expanded=True):
+            current_statement = financial_statement_inputs(
+                "Current Period",
+                "current",
+            )
+
+        submitted = st.form_submit_button(
+            "Calculate Financial Ratios",
+            type="primary",
+            use_container_width=True,
+        )
+
+    if submitted:
+        try:
+            result = compare_financial_ratios(
+                opening_period=opening_statement,
+                prior_period=prior_statement,
+                current_period=current_statement,
+            )
+
+            ratio_labels = {
+                "gross_profit_margin": "Gross Profit Margin",
+                "ebitda_margin": "EBITDA Margin",
+                "net_profit_margin": "Net Profit Margin",
+                "return_on_assets": "Return on Assets",
+                "return_on_equity": "Return on Equity",
+                "current_ratio": "Current Ratio",
+                "quick_ratio": "Quick Ratio",
+                "debt_to_equity": "Debt-to-Equity",
+                "debt_to_assets": "Debt-to-Assets",
+                "interest_coverage": "Interest Coverage",
+                "asset_turnover": "Asset Turnover",
+                "receivables_turnover": "Receivables Turnover",
+            }
+
+            percentage_ratios = {
+                "gross_profit_margin",
+                "ebitda_margin",
+                "net_profit_margin",
+                "return_on_assets",
+                "return_on_equity",
+                "debt_to_assets",
+            }
+
+            def format_ratio(field, value):
+                if value is None:
+                    return "N/A"
+                if field in percentage_ratios:
+                    return f"{value:.2%}"
+                return f"{value:.2f}x"
+
+            rows = []
+
+            for field, label in ratio_labels.items():
+                prior_value = getattr(result.prior_period, field)
+                current_value = getattr(result.current_period, field)
+                change = getattr(result.absolute_changes, field)
+
+                rows.append({
+                    "Financial Ratio": label,
+                    result.prior_period.period: format_ratio(
+                        field, prior_value
+                    ),
+                    result.current_period.period: format_ratio(
+                        field, current_value
+                    ),
+                    "Absolute Change": (
+                        "N/A"
+                        if change is None
+                        else (
+                            f"{change * 100:+.2f} pp"
+                            if field in percentage_ratios
+                            else f"{change:+.2f}x"
+                        )
+                    ),
+                })
+
+            st.success("Financial ratio analysis completed.")
+
+            st.subheader("Comparative Financial Ratios")
+            st.dataframe(
+                pd.DataFrame(rows),
+                hide_index=True,
+                width="stretch",
+            )
+
+            st.caption(
+                "ROA and ROE use average balances. Percentage changes "
+                "are shown in percentage points (pp); other changes "
+                "are shown as differences in multiples."
+            )
+
+        except (ValueError, TypeError) as error:
+            st.error(f"Unable to calculate financial ratios: {error}")
+
+    st.stop()
+
+if selected_module == "Business Valuation (DCF)":
+    st.title("Business Valuation")
+    st.caption("Discounted Cash Flow (DCF) | FCFF methodology")
+
+    st.info(
+        "Enter all monetary values in the same currency and unit. "
+        "Rates are entered as percentages."
+    )
+
+    st.subheader("Valuation assumptions")
+
+    with st.form("dcf_valuation_form"):
+        st.markdown("#### Business and financial assumptions")
+
+        col1, col2, col3 = st.columns(3)
+
+        with col1:
+            base_revenue = st.number_input(
+                "Base-year revenue",
+                min_value=0.01,
+                value=1000.0,
+                step=100.0,
+            )
+
+        with col2:
+            tax_rate_pct = st.number_input(
+                "Tax rate (%)",
+                min_value=0.0,
+                max_value=100.0,
+                value=25.0,
+                step=1.0,
+            )
+
+        with col3:
+            net_debt = st.number_input(
+                "Net debt",
+                value=100.0,
+                step=10.0,
+            )
+
+        st.markdown("#### Discount rate assumptions")
+
+        col1, col2 = st.columns(2)
+
+        with col1:
+            wacc_pct = st.number_input(
+                "WACC (%)",
+                min_value=0.01,
+                value=10.0,
+                step=0.5,
+            )
+
+        with col2:
+            terminal_growth_pct = st.number_input(
+                "Terminal growth rate (%)",
+                value=3.0,
+                step=0.5,
+            )
+
+        st.markdown("#### Five-year operating projections")
+
+        revenue_growth_rates = []
+        ebitda_margins = []
+        depreciation_values = []
+        capex_values = []
+        working_capital_values = []
+
+        for year in range(1, 6):
+            with st.expander(f"Forecast year {year}", expanded=(year == 1)):
+                c1, c2 = st.columns(2)
+
+                with c1:
+                    growth = st.number_input(
+                        "Revenue growth (%)",
+                        value=10.0,
+                        step=1.0,
+                        key=f"dcf_growth_{year}",
+                    )
+
+                    margin = st.number_input(
+                        "EBITDA margin (%)",
+                        value=20.0,
+                        step=1.0,
+                        key=f"dcf_margin_{year}",
+                    )
+
+                    depreciation = st.number_input(
+                        "Depreciation & amortisation",
+                        min_value=0.0,
+                        value=50.0,
+                        step=10.0,
+                        key=f"dcf_da_{year}",
+                    )
+
+                with c2:
+                    capex = st.number_input(
+                        "Capital expenditure",
+                        min_value=0.0,
+                        value=60.0,
+                        step=10.0,
+                        key=f"dcf_capex_{year}",
+                    )
+
+                    working_capital = st.number_input(
+                        "Change in working capital",
+                        value=10.0,
+                        step=10.0,
+                        key=f"dcf_nwc_{year}",
+                    )
+
+                revenue_growth_rates.append(growth / 100)
+                ebitda_margins.append(margin / 100)
+                depreciation_values.append(depreciation)
+                capex_values.append(capex)
+                working_capital_values.append(working_capital)
+
+        submitted = st.form_submit_button(
+            "Calculate DCF valuation",
+            type="primary",
+            use_container_width=True,
+        )
+
+    if submitted:
+        try:
+            dcf_result = calculate_dcf(
+                base_revenue=base_revenue,
+                revenue_growth_rates=revenue_growth_rates,
+                ebitda_margins=ebitda_margins,
+                depreciation_and_amortization=depreciation_values,
+                tax_rate=tax_rate_pct / 100,
+                capital_expenditures=capex_values,
+                change_in_working_capital=working_capital_values,
+                wacc=wacc_pct / 100,
+                terminal_growth_rate=terminal_growth_pct / 100,
+                net_debt=net_debt,
+            )
+
+            st.success("DCF valuation calculated successfully.")
+
+            st.subheader("Valuation results")
+
+            c1, c2, c3 = st.columns(3)
+
+            c1.metric(
+                "Enterprise value",
+                f"{dcf_result.enterprise_value:,.2f}",
+            )
+
+            c2.metric(
+                "Equity value",
+                f"{dcf_result.equity_value:,.2f}",
+            )
+
+            c3.metric(
+                "Terminal value",
+                f"{dcf_result.terminal_value:,.2f}",
+            )
+
+            st.caption(
+                "All valuation results use the same currency and unit "
+                "as the inputs."
+            )
+
+            st.subheader("Financial projections")
+
+            projection_data = pd.DataFrame(
+                [vars(projection) for projection in dcf_result.projections]
+            )
+
+            display_projection = projection_data.rename(
+                columns={
+                    "year": "Forecast Year",
+                    "revenue": "Revenue",
+                    "ebitda": "EBITDA",
+                    "depreciation_and_amortization": "Depreciation & Amortisation",
+                    "ebit": "EBIT",
+                    "taxes": "Taxes",
+                    "nopat": "NOPAT",
+                    "capital_expenditure": "Capital Expenditure",
+                    "change_in_working_capital": "Change in Working Capital",
+                    "fcff": "Free Cash Flow to Firm",
+                    "discount_factor": "Discount Factor",
+                    "present_value_fcff": "Present Value of FCFF",
+                }
+            )
+
+            st.dataframe(
+                display_projection,
+                width="stretch",
+                hide_index=True,
+            )
+
+            st.subheader("Valuation summary")
+
+            st.write(
+                f"Present value of terminal value: "
+                f"{dcf_result.present_value_terminal_value:,.2f}"
+            )
+
+            st.write(
+                f"Net debt: {dcf_result.net_debt:,.2f}"
+            )
+
+            st.write(
+                f"Enterprise value: {dcf_result.enterprise_value:,.2f}"
+            )
+
+            st.write(
+                f"Equity value: {dcf_result.equity_value:,.2f}"
+            )
+
+        except ValueError as error:
+            st.error(f"Unable to calculate DCF: {error}")
+
+    st.stop()
+
+# ---------------------------------------------------------------------
 # 4. LOAD + ASSESS DATA
 # ---------------------------------------------------------------------
 DATA_PATH = Path("data/properties.csv")
@@ -362,7 +989,12 @@ except Exception as error:
     st.stop()
 
 required_display = [
-    "property_id", "city", "declared_value_lakh", "market_value_lakh",
+    "property_id", "city",
+    "declared_value_lakh", "market_value_lakh",
+    "valuation_difference_lakh",
+    "valuation_difference_pct",
+    "valuation_position",
+    "valuation_threshold_triggered",
     "risk_score", "risk_level", "recommendation"
 ]
 missing = [c for c in required_display if c not in assessed_data.columns]
@@ -552,8 +1184,17 @@ tab_records, tab_investigate, tab_alerts = st.tabs(
 )
 
 display_columns = [
-    "property_id", "city", "declared_value_lakh", "market_value_lakh",
-    "risk_score", "risk_level", "recommendation"
+    "property_id",
+    "city",
+    "declared_value_lakh",
+    "market_value_lakh",
+    "valuation_difference_lakh",
+    "valuation_difference_pct",
+    "valuation_position",
+    "valuation_threshold_triggered",
+    "risk_score",
+    "risk_level",
+    "recommendation",
 ]
 with tab_records:
     st.markdown("#### Assessment register")
@@ -572,6 +1213,18 @@ with tab_records:
             column_config={
                 "declared_value_lakh": st.column_config.NumberColumn("Declared value (₹ lakh)", format="₹%.2f"),
                 "market_value_lakh": st.column_config.NumberColumn("Market value (₹ lakh)", format="₹%.2f"),
+                "valuation_difference_lakh": st.column_config.NumberColumn(
+                    "Difference (₹ lakh)", format="₹%.2f"
+                ),
+                "valuation_difference_pct": st.column_config.NumberColumn(
+                    "Difference (%)", format="%.2f%%"
+                ),
+                "valuation_position": st.column_config.TextColumn(
+                    "Valuation position"
+                ),
+                "valuation_threshold_triggered": st.column_config.CheckboxColumn(
+                    "Above 15% threshold"
+                ),
                 "risk_score": st.column_config.ProgressColumn("Risk score", min_value=0, max_value=100, format="%d/100"),
                 "risk_level": st.column_config.TextColumn("Risk category"),
             },
@@ -600,6 +1253,34 @@ with tab_investigate:
         a.metric("Risk score", f"{score}/100")
         b.metric("Declared value", f"₹{float(row['declared_value_lakh']):,.2f} lakh")
         c.metric("Market value", f"₹{float(row['market_value_lakh']):,.2f} lakh")
+        st.markdown("##### Valuation analysis")
+
+        v1, v2, v3 = st.columns(3, gap="large")
+
+        v1.metric(
+            "Absolute difference",
+            f"₹{float(row['valuation_difference_lakh']):,.2f} lakh"
+        )
+
+        v2.metric(
+            "Valuation difference",
+            f"{float(row['valuation_difference_pct']):.2f}%"
+        )
+
+        v3.metric(
+            "Valuation position",
+            str(row["valuation_position"])
+        )
+
+        if bool(row["valuation_threshold_triggered"]):
+            st.warning(
+                "Valuation difference exceeds the configured 15% risk threshold."
+            )
+        else:
+            st.success(
+                "Valuation difference is within the configured 15% threshold."
+            )
+
         st.markdown("##### Risk indicators")
         reasons = row.get("risk_reasons", "No risk reasons supplied.")
         if isinstance(reasons, (list, tuple, set)):
@@ -620,12 +1301,40 @@ with tab_alerts:
     if not high_risk_data.empty:
         st.error(f"{len(high_risk_data)} high-risk propert{'y' if len(high_risk_data) == 1 else 'ies'} require further review.")
         alert_columns = [
-            c for c in ["property_id", "city", "risk_score", "risk_reasons", "recommendation"]
-            if c in high_risk_data.columns
+            "property_id",
+            "city",
+            "risk_score",
+            "valuation_difference_pct",
+            "valuation_position",
+            "valuation_threshold_triggered",
+            "recommendation",
         ]
+
         st.dataframe(
-            high_risk_data.sort_values("risk_score", ascending=False)[alert_columns],
-            use_container_width=True, hide_index=True,
+            high_risk_data.sort_values(
+                "risk_score", ascending=False
+            )[alert_columns],
+            column_config={
+                "property_id": st.column_config.TextColumn("Property ID"),
+                "city": st.column_config.TextColumn("City"),
+                "risk_score": st.column_config.NumberColumn(
+                    "Risk score", format="%d/100"
+                ),
+                "valuation_difference_pct": st.column_config.NumberColumn(
+                    "Valuation difference", format="%.2f%%"
+                ),
+                "valuation_position": st.column_config.TextColumn(
+                    "Valuation position"
+                ),
+                "valuation_threshold_triggered": st.column_config.CheckboxColumn(
+                    "Above 15% threshold"
+                ),
+                "recommendation": st.column_config.TextColumn(
+                    "Recommended action"
+                ),
+            },
+            use_container_width=True,
+            hide_index=True,
         )
     else:
         st.success("No high-risk properties in this filtered view.")
