@@ -10,6 +10,8 @@ App](https://img.shields.io/badge/Live%20App-Streamlit-FF4B4B?logo=streamlit&log
 
 **Live application:**
 https://collatrisk-property-risk-assessment-s5k6r2fw94sfixecmmz9tz.streamlit.app/\
+**Local demo (when running locally):**
+http://localhost:8504/\
 **Repository:**
 https://github.com/Piyusha1211/CollatRisk-Property-Risk-Assessment
 
