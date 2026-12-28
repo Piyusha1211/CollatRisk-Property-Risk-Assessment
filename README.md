@@ -1,173 +1,155 @@
-# CollatRisk --- Property Risk Assessment & Financial Valuation Platform
+# CollatRisk | Property Risk Assessment & Financial Valuation Platform
 
-**A Python-based fintech decision-support prototype for collateral risk
-assessment, financial analysis and business valuation.**
+**An integrated Python-based FinTech application for property risk intelligence, financial analysis and business valuation.**
 
-[![Live
-App](https://img.shields.io/badge/Live%20App-Streamlit-FF4B4B?logo=streamlit&logoColor=white)](https://collatrisk-property-risk-assessment-s5k6r2fw94sfixecmmz9tz.streamlit.app/)
-[![Python](https://img.shields.io/badge/Python-3.x-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![Tests](https://img.shields.io/badge/Tests-114%20passed-success)](#testing)
+<p align="center">
+  <a href="https://collatrisk-property-risk-assessment-s5k6r2fw94sfixecmmz9tz.streamlit.app/?utm_source=chatgpt.com">
+    <img src="https://img.shields.io/badge/Live%20Demo-Launch%20Application-FF4B4B?logo=streamlit&amp;logoColor=white" alt="Live Demo">
+  </a>
+  <img src="https://img.shields.io/badge/Python-3.x-3776AB?logo=python&amp;logoColor=white" alt="Python">
+  <img src="https://img.shields.io/badge/Framework-Streamlit-FF4B4B?logo=streamlit&amp;logoColor=white" alt="Streamlit">
+  <img src="https://img.shields.io/badge/Database-SQLite-003B57?logo=sqlite&amp;logoColor=white" alt="SQLite">
+  <img src="https://img.shields.io/badge/Tests-114%20Passed-success" alt="Tests">
+</p>
 
-**Live application:**
-https://collatrisk-property-risk-assessment-s5k6r2fw94sfixecmmz9tz.streamlit.app/\
-**Local demo (when running locally):**
-http://localhost:8504/\
-**Repository:**
-https://github.com/Piyusha1211/CollatRisk-Property-Risk-Assessment
+<p align="center">
+  <a href="https://collatrisk-property-risk-assessment-s5k6r2fw94sfixecmmz9tz.streamlit.app/?utm_source=chatgpt.com">Live Application</a> |
+  <a href="https://github.com/Piyusha1211/CollatRisk-Property-Risk-Assessment">GitHub Repository</a>
+</p>
 
-------------------------------------------------------------------------
+---
 
 ## Overview
 
-CollatRisk brings together property collateral risk monitoring and core
-financial analysis workflows in one Streamlit application. It combines
-rule-based risk scoring, data validation, persistent assessment history,
-financial ratio analysis and valuation models.
+CollatRisk is a financial decision-support prototype that brings together property collateral risk assessment, financial statement analysis and business valuation in a single interactive application.
 
-The project is designed as a demonstrable decision-support prototype. It
-is not a production lending system, independent property appraisal,
-credit approval engine or AI document-extraction product.
+It combines rule-based risk scoring, property valuation indicators, financial ratio analysis and valuation models to demonstrate how data analytics and financial modelling can support risk assessment and financial decision-making.
 
-## Application workspaces
+## Application Features
 
 ### 1. Property Risk Intelligence
 
--   Portfolio-level dashboard and risk distribution.
--   Property register and individual property investigation.
--   High-risk property alerts and city-level exposure analysis.
--   CSV-based property data import and export.
--   Strict validation of required fields, numeric values, property
-    identifiers and Boolean inputs.
--   SQLite persistence for property assessments.
+- Portfolio-level risk dashboard and risk distribution.
+- Property register and individual property investigation.
+- Rule-based collateral risk scoring.
+- Ownership mismatch, encumbrance and documentation risk indicators.
+- Property valuation variance analysis.
+- High-risk alerts and city-level exposure analysis.
+- CSV import and export.
+- SQLite-based assessment history and data persistence.
 
-### 2. Property Valuation Indicators
+**Valuation indicators include:**
 
-The application calculates:
+- Absolute difference between declared and market value.
+- Percentage valuation difference.
+- Below-market, above-market and at-market classification.
+- Alert when valuation difference exceeds 15%.
 
--   Absolute difference between declared and market value.
--   Percentage valuation difference relative to market value.
--   Valuation position: below market, above market or at market.
--   A threshold indicator for valuation differences greater than 15%.
+### 2. Business Valuation – Discounted Cash Flow (DCF)
 
-The valuation threshold contributes to the existing property risk score;
-it is not an independent property appraisal.
+A five-year FCFF-based valuation model incorporating:
 
-### 3. Business Valuation --- Discounted Cash Flow
+- Revenue and operating projections.
+- EBITDA, EBIT, taxes and NOPAT.
+- Capital expenditure and changes in working capital.
+- Free Cash Flow to Firm (FCFF).
+- Weighted Average Cost of Capital (WACC).
+- Gordon Growth terminal value.
+- Enterprise value and equity value.
 
-A five-year FCFF-based DCF model calculates:
+### 3. Comparable Company Analysis (CCA)
 
--   Revenue and operating projections.
--   EBITDA, EBIT, taxes and NOPAT.
--   Capital expenditure and changes in working capital.
--   Free Cash Flow to Firm (FCFF).
--   Discounted forecast cash flows and terminal value using the Gordon
-    Growth method.
--   Enterprise value and equity value after net debt.
+A trading-multiples valuation model using:
 
-The model validates key assumptions, including forecast inputs, tax
-rate, WACC and terminal growth.
+- EV / Revenue
+- EV / EBITDA
+- Price / Earnings (P/E)
 
-### 4. Comparable Company Analysis
+The model calculates peer valuation multiples, derives median multiples and estimates implied enterprise or equity value for a subject company.
 
-A trading-multiples model calculates peer valuation multiples:
+### 4. Financial Ratio Analysis
 
--   EV / Revenue
--   EV / EBITDA
--   Price / Earnings (P/E)
+A three-period financial statement comparison covering 12 financial ratios.
 
-It derives median peer multiples and applies relevant multiples to
-subject-company financials to estimate implied enterprise value or
-equity value. Peers with non-positive EBITDA or net income are excluded
-from the corresponding multiples.
+| Category            | Financial Ratios                                                |
+| ------------------- | --------------------------------------------------------------- |
+| Profitability       | Gross Profit Margin, EBITDA Margin, Net Profit Margin, ROA, ROE |
+| Liquidity           | Current Ratio, Quick Ratio                                      |
+| Leverage & Solvency | Debt-to-Equity, Debt-to-Assets, Interest Coverage               |
+| Efficiency          | Asset Turnover, Receivables Turnover                            |
 
-### 5. Financial Ratio Analysis
+The analysis includes prior-period and current-period values, absolute changes and average-balance calculations for ROA and ROE.
 
-A three-period comparison engine calculates 12 financial ratios:
+---
 
-  -----------------------------------------------------------------------
-  Category                            Ratios
-  ----------------------------------- -----------------------------------
-  Profitability                       Gross profit margin, EBITDA margin,
-                                      net profit margin, return on assets
-                                      (ROA), return on equity (ROE)
+## Property Risk Scoring Methodology
 
-  Liquidity                           Current ratio, quick ratio
+The prototype uses a weighted, rule-based risk scoring framework.
 
-  Leverage / solvency                 Debt-to-equity, debt-to-assets,
-                                      interest coverage
+| Risk Indicator                 |  Weight |
+| ------------------------------ | ------: |
+| Ownership mismatch             |      30 |
+| Encumbrance flag               |      25 |
+| Valuation difference above 15% |      20 |
+| Incomplete documentation       |      15 |
+| Data inconsistency             |      10 |
+| **Maximum Score**              | **100** |
 
-  Efficiency                          Asset turnover, receivables
-                                      turnover
-  -----------------------------------------------------------------------
+**Risk classification**
 
-The comparison uses three chronological statements so ROA and ROE can
-use average asset and equity balances for the two periods being
-compared. It displays prior-period values, current-period values and
-absolute changes. Undefined ratios are shown as unavailable rather than
-causing division-by-zero errors.
+| Risk Category |  Score |
+| ------------- | -----: |
+| Low           |   0–30 |
+| Medium        |  31–60 |
+| High          | 61–100 |
 
-## Property risk scoring methodology
+These weights and risk bands are illustrative prototype assumptions, not validated banking policies or regulatory standards.
 
-The property risk prototype uses the following illustrative rule-based
-weights:
+## Technology Stack
 
-  Risk indicator                      Weight
-  -------------------------------- ---------
-  Ownership mismatch                      30
-  Encumbrance flag                        25
-  Valuation difference above 15%          20
-  Incomplete documentation                15
-  Data inconsistency                      10
-  **Maximum score**                  **100**
+| Technology   | Application                                  |
+| ------------ | -------------------------------------------- |
+| Python       | Application logic and financial calculations |
+| Streamlit    | Interactive application interface            |
+| Pandas       | Data processing and analysis                 |
+| NumPy        | Numerical operations                         |
+| Plotly       | Interactive visualisations                   |
+| SQLite       | Database and assessment history              |
+| Pytest       | Automated testing                            |
+| Git & GitHub | Version control                              |
 
-Risk bands:
+## Data Integrity & Validation
 
--   **Low:** 0--30
--   **Medium:** 31--60
--   **High:** 61--100
+The application incorporates:
 
-These weights and bands are prototype assumptions, not a validated bank
-policy or regulatory standard.
+- Required-field and data-type validation.
+- Numeric and Boolean input validation.
+- Property identifier validation.
+- SQLite record persistence.
+- Insert and update handling.
+- Record hashing for change identification.
+- Assessment history and duplicate-history prevention.
+- Database migration support.
 
-## Data integrity and audit history
+## Project Structure
 
-The property assessment database uses SQLite and includes:
-
--   Validated property records.
--   Insert/update handling for existing property identifiers.
--   Record hashes to identify changes in assessed data.
--   Assessment history that records distinct property snapshots.
--   Duplicate-history prevention when unchanged records are saved.
--   Database migration support for earlier schema versions.
-
-## Technology stack
-
-  Technology     Use
-  -------------- ----------------------------------------------------
-  Python         Application logic and financial models
-  Streamlit      Interactive application and forms
-  Pandas         Tabular data processing and reporting
-  NumPy          Numerical and data operations
-  Plotly         Interactive visual analytics
-  SQLite         Persistent property records and assessment history
-  Pytest         Automated unit and validation tests
-  Git / GitHub   Version control and source management
-
-## Project structure
-
-``` text
+```text
 CollatRisk-Property-Risk-Assessment/
+│
 ├── app.py
 ├── requirements.txt
 ├── README.md
+│
 ├── data/
 │   └── properties.csv
+│
 ├── src/
 │   ├── risk_scoring.py
 │   ├── database.py
 │   ├── dcf_valuation.py
 │   ├── comparable_valuation.py
 │   └── financial_ratios.py
+│
 └── tests/
     ├── test_risk_scoring.py
     ├── test_database.py
@@ -177,76 +159,75 @@ CollatRisk-Property-Risk-Assessment/
     └── test_financial_ratios.py
 ```
 
-## Run locally
+## Installation & Local Setup
 
-### 1. Clone the repository
+**1. Clone the repository**
 
-``` bash
+```bash
 git clone https://github.com/Piyusha1211/CollatRisk-Property-Risk-Assessment.git
+
 cd CollatRisk-Property-Risk-Assessment
 ```
 
-### 2. Create and activate a virtual environment
+**2. Create a virtual environment**
 
-Windows PowerShell:
+Windows:
 
-``` powershell
+```powershell
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 ```
 
 macOS / Linux:
 
-``` bash
+```bash
 python3 -m venv .venv
 source .venv/bin/activate
 ```
 
-### 3. Install dependencies
+**3. Install dependencies**
 
-``` bash
+```bash
 pip install -r requirements.txt
 ```
 
-### 4. Launch the application
+**4. Run the application**
 
-``` bash
+```bash
 streamlit run app.py
 ```
 
-Open the local URL shown in the terminal.
+## Automated Testing
 
-## Testing
+Execute the test suite:
 
-Run the complete automated test suite:
-
-``` bash
+```bash
 python -m pytest -v
 ```
 
-**Latest verified result: 114 tests passed.**
+**Latest verified test result: 114 passed.**
 
-The test suite covers property data validation, risk scoring, valuation
-indicators, database persistence and history, DCF calculations,
-comparable-company valuation and financial ratio calculations.
+Testing covers risk scoring, data validation, database operations, property valuation indicators, DCF calculations, comparable-company valuation and financial ratio analysis.
 
-## Current scope and limitations
+## Scope & Limitations
 
--   Property records and default financial inputs are illustrative;
-    replace them with verified data before analysis.
--   Property risk scores are rule-based and configurable prototype
-    assumptions.
--   DCF and comparable-company outputs depend on the quality and
-    consistency of user-provided assumptions and financial inputs.
--   The application does not independently verify property ownership,
-    encumbrances, market values or company financial statements.
--   AI-powered document extraction, OCR, external banking integrations
-    and production-grade access controls are not currently implemented.
+- Property records and default financial inputs are illustrative.
+- Risk scoring weights are prototype assumptions.
+- Valuation outputs depend on the quality of user-provided data and assumptions.
+- The application does not independently verify property ownership, encumbrances or market values.
+- AI-powered document extraction, OCR, external banking integrations and production-grade access controls are not implemented.
+
+This project is intended for demonstration and analytical learning. It is not a production credit approval system or an independent property appraisal.
 
 ## Author
 
-**Piyusha Satam**\
+**Piyusha Satam**
 M.Sc. Data Science and Big Data Analytics
 
-Project focus: FinTech, financial analysis, valuation automation, data
-validation, risk analytics and Python application development.
+**Project Focus:** FinTech | Financial Analysis | Business Valuation | Risk Analytics | Python | Automation
+
+---
+
+<p align="center">
+  <b>CollatRisk - Bringing Risk Intelligence and Financial Valuation Together.</b>
+</p>
