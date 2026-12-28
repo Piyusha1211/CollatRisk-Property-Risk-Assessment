@@ -45,6 +45,11 @@ The application evaluates property records using rule-based risk scoring, identi
 
 ## ✨ Key Features
 
+- Strict Boolean and numerical data validation
+- Automated data quality checks
+- Valuation difference analysis
+- Validated collateral risk scoring
+- Automated risk classification and recommendations
 - Property CSV upload and processing
 - Data validation and cleaning
 - SQLite database integration
