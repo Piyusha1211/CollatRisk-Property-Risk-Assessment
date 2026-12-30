@@ -205,10 +205,12 @@ def classify_risk(score):
 def assess_properties(df):
     df = clean_data(df)
 
-    valuation_results = df.apply(
-        calculate_valuation_indicators,
-        axis=1,
-        result_type="expand",
+    valuation_results = pd.DataFrame(
+        [
+            calculate_valuation_indicators(row)
+            for _, row in df.iterrows()
+        ],
+        index=df.index,
     )
     df = pd.concat([df, valuation_results], axis=1)
 
