@@ -5,3 +5,11 @@ __pycache__/
 collatrisk.db
 .streamlit/secrets.toml
 .DS_Store
+
+# Python and data pipeline outputs
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+reports/
+data/spark_output/

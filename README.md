@@ -223,3 +223,43 @@ M.Sc. Data Science and Big Data Analytics
 <p align="center">
   <b>CollatRisk — Bringing Risk Intelligence and Financial Valuation Together.</b>
 </p>
+
+
+## Data Engineering Extension
+
+The repository includes a reproducible ETL workflow for property portfolio data.
+
+### Pipeline stages
+
+1. **Extract:** reads the source property CSV.
+2. **Validate:** checks required columns, missing values, numeric ranges, Boolean fields and duplicate property IDs.
+3. **Transform:** standardizes values and derives valuation variance in lakh and percentage terms.
+4. **Load:** upserts accepted records into the dedicated SQLite `property_analytics` table.
+5. **Report:** writes an ETL quality report with accepted/rejected row counts and row-level issues.
+
+Run locally:
+
+```bash
+python -m src.data_pipeline --input data/properties.csv --database collatrisk.db --report reports/etl_quality_report.json
+```
+
+### SQL analytics
+
+`sql/property_analytics.sql` defines a view for primary risk flags and review freshness, followed by a city-level portfolio aggregation query. Execute it after the ETL has created and populated `property_analytics`.
+
+### Optional PySpark implementation
+
+`src/spark_pipeline.py` provides a distributed-processing equivalent that writes Parquet output. PySpark is deliberately optional so the existing Streamlit application and standard test suite do not require a Spark runtime.
+
+```bash
+pip install pyspark
+python -m src.spark_pipeline --input data/properties.csv --output data/spark_output
+```
+
+### CI/CD
+
+`.github/workflows/ci.yml` runs the automated test suite and an ETL smoke test on pushes and pull requests. This is GitHub Actions CI; deployment automation is not configured.
+
+### Cloud platform scope
+
+The project does not currently include a deployed Azure Data Factory pipeline or a Databricks workspace. The PySpark job is a local implementation that can be adapted for Databricks. `docs/azure_data_factory_design.md` documents the proposed cloud orchestration and the remaining deployment steps. Azure Data Factory and Databricks deployment are not claimed as completed.
